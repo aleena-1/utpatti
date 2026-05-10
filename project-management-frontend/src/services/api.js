@@ -1,10 +1,7 @@
 import axios from "axios";
 
-// Update the port if your backend is running on a different one (e.g., 5001)
-const BASE_URL = "http://localhost:5000/api";
-
-// The API Key must match your backend .env or middleware setting
-const API_KEY = "utpatti-secret-api-key-2024";
+const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const API_KEY = import.meta.env.VITE_API_KEY || "utpatti-secret-api-key-2024";
 
 const api = axios.create({
   baseURL: BASE_URL,
