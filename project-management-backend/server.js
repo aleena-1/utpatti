@@ -12,10 +12,15 @@ import taskRoutes from "./routes/taskRoutes.js";
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-// --- 1. MIDDLEWARE ---
-app.use(cors());
+// --- 1. MIDDLEWARE & CORS CONFIGURATION ---
+// This allows your Render frontend to talk to your Render backend
+app.use(cors({
+  origin: process.env.FRONTEND_URL || "http://localhost:5173", 
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  credentials: true
+}));
+
 app.use(express.json());
 
 // Security Middleware: Checks for the x-api-key header
@@ -31,7 +36,6 @@ const apiKeyMiddleware = (req, res, next) => {
 };
 
 // --- 2. SEED MANAGER LOGIC ---
-// This ensures you always have one Manager account for testing
 const seedManager = async () => {
   try {
     const managerEmail = "admin@utpatti.com";
@@ -63,12 +67,18 @@ app.get("/", (req, res) => res.send("Utpatti API is running..."));
 app.use("/api/users", apiKeyMiddleware, userRoutes);
 app.use("/api/tasks", apiKeyMiddleware, taskRoutes);
 
-// --- 4. DATABASE CONNECTION ---
+// --- 4. DATABASE & SERVER INITIALIZATION ---
+const PORT = process.env.PORT || 5000;
+const MONGO_URI = process.env.MONGO_URI || "mongodb://localhost:27017/utpatti";
+
 mongoose
-  .connect(process.env.MONGO_URI || "mongodb://localhost:27017/utpatti")
+  .connect(MONGO_URI)
   .then(() => {
     console.log("📂 Connected to MongoDB");
-    seedManager(); // Run the seed logic after connection
-    app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+    seedManager();
+    // Use 0.0.0.0 to ensure Render can bind to the service correctly
+    app.listen(PORT, "0.0.0.0", () => {
+      console.log(`🚀 Server running on port ${PORT}`);
+    });
   })
   .catch((err) => console.error("❌ Database connection error:", err));
